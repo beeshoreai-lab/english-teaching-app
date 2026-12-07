@@ -1,0 +1,23 @@
+---
+import Base from '../../layouts/Base.astro';
+import TinaIsland from '@tinacms/astro/TinaIsland.astro';
+import LessonBody from '../../components/islands/LessonBody.astro';
+import { getLesson, listLessons } from '../../lib/data';
+import { islands } from '../../lib/islands';
+
+export async function getStaticPaths() {
+  const lessons = await listLessons();
+  return lessons.map((node) => ({ params: { slug: node._sys.filename } }));
+}
+
+const slug = (Astro.params.slug ?? '').toString();
+const lesson = await getLesson(slug);
+const data = lesson.data?.lesson;
+if (!data) return new Response('Not Found', { status: 404 });
+---
+
+<Base title={data.title ?? ''} description={data.description ?? ''}>
+  <TinaIsland name="lesson" wrapper={islands.lesson.wrapper} params={{ slug }} primary>
+    <LessonBody data={data} />
+  </TinaIsland>
+</Base>

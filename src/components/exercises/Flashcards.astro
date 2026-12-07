@@ -1,0 +1,99 @@
+---
+interface FlashCard {
+  front?: string;
+  back?: string;
+}
+
+interface Props {
+  title?: string;
+  cards?: FlashCard[];
+}
+
+const { title, cards = [] } = Astro.props;
+const uid = `fc-${Math.random().toString(36).slice(2, 9)}`;
+---
+
+<div id={uid} class="rounded-2xl border bg-card p-6 shadow-sm">
+  <h3 class="text-xl font-semibold">{title ?? 'Flashcards'}</h3>
+  <div class="mt-5 flex flex-col items-center">
+    <div class="flash-stage relative h-56 w-full max-w-md cursor-pointer select-none" style="perspective: 1000px;">
+      <div class="flash-inner relative h-full w-full transition-transform duration-500" style="transform-style: preserve-3d;">
+        <div
+          class="flash-face absolute inset-0 flex items-center justify-center rounded-2xl border bg-card p-6 text-center text-2xl font-semibold"
+          style="backface-visibility: hidden;"
+        >
+          <span class="flash-front"></span>
+        </div>
+        <div
+          class="flash-face absolute inset-0 flex items-center justify-center rounded-2xl border bg-accent p-6 text-center text-lg"
+          style="backface-visibility: hidden; transform: rotateY(180deg);"
+        >
+          <span class="flash-back"></span>
+        </div>
+      </div>
+    </div>
+    <p class="flash-count mt-4 text-sm text-muted-foreground"></p>
+    <div class="mt-4 flex flex-wrap justify-center gap-3">
+      <button type="button" class="flash-prev rounded-lg border px-4 py-2 text-sm font-semibold">Previous</button>
+      <button type="button" class="flash-shuffle rounded-lg border px-4 py-2 text-sm font-semibold">Shuffle</button>
+      <button type="button" class="flash-next rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Next</button>
+    </div>
+  </div>
+</div>
+
+<script define:vars={{ cards, uid }}>
+  const root = document.getElementById(uid);
+  if (!root) return;
+  const inner = root.querySelector('.flash-inner');
+  const frontEl = root.querySelector('.flash-front');
+  const backEl = root.querySelector('.flash-back');
+  const countEl = root.querySelector('.flash-count');
+  const prevBtn = root.querySelector('.flash-prev');
+  const nextBtn = root.querySelector('.flash-next');
+  const shuffleBtn = root.querySelector('.flash-shuffle');
+  let order = cards.map((_, i) => i);
+  let index = 0;
+  let flipped = false;
+
+  function render() {
+    const card = cards[order[index]];
+    if (!card) return;
+    if (frontEl) frontEl.textContent = card.front ?? '';
+    if (backEl) backEl.textContent = card.back ?? '';
+    if (countEl) countEl.textContent = `${index + 1} / ${cards.length}`;
+    if (inner) inner.style.transform = flipped ? 'rotateY(180deg)' : 'rotateY(0deg)';
+  }
+
+  function flip() {
+    flipped = !flipped;
+    if (inner) inner.style.transform = flipped ? 'rotateY(180deg)' : 'rotateY(0deg)';
+  }
+
+  function next() {
+    index = (index + 1) % cards.length;
+    flipped = false;
+    render();
+  }
+
+  function prev() {
+    index = (index - 1 + cards.length) % cards.length;
+    flipped = false;
+    render();
+  }
+
+  function shuffle() {
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    index = 0;
+    flipped = false;
+    render();
+  }
+
+  root.querySelector('.flash-stage').addEventListener('click', flip);
+  prevBtn.addEventListener('click', prev);
+  nextBtn.addEventListener('click', next);
+  shuffleBtn.addEventListener('click', shuffle);
+  render();
+</script>

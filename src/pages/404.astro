@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import Button from '../components/ui/Button.astro';
+---
+<Base title="Page not found (404)" description="This page does not exist.">
+  <section class="flex min-h-[60vh] items-center justify-center px-6 text-center">
+    <div class="flex flex-col items-center">
+      <p class="text-sm font-medium tracking-widest text-primary uppercase">Error 404</p>
+      <h1 class="mt-2 text-4xl font-semibold tracking-tight lg:text-5xl">Page not found</h1>
+      <p class="mx-auto mt-4 max-w-md text-muted-foreground">This page does not exist. Let's get you back to your lessons.</p>
+      <Button href="/" class="mt-8">Back to lessons</Button>
+    </div>
+  </section>
+</Base>

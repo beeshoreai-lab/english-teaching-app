@@ -1,0 +1,130 @@
+---
+interface QuizQuestion {
+  question?: string;
+  options?: string[];
+  correctIndex?: number;
+}
+
+interface Props {
+  title?: string;
+  instructions?: string;
+  questions?: QuizQuestion[];
+}
+
+const { title, instructions, questions = [] } = Astro.props;
+const uid = `quiz-${Math.random().toString(36).slice(2, 9)}`;
+---
+
+<div id={uid} class="rounded-2xl border bg-card p-6 shadow-sm">
+  <h3 class="text-xl font-semibold">{title ?? 'Quiz'}</h3>
+  {instructions && <p class="mt-1 text-sm text-muted-foreground">{instructions}</p>}
+  <div class="mt-5 space-y-6">
+    {questions.map((q, qi) => (
+      <div class="quiz-question">
+        <p class="font-medium">{qi + 1}. {q.question}</p>
+        <div class="mt-3 grid gap-2">
+          {(q.options ?? []).map((opt, oi) => (
+            <button
+              type="button"
+              data-opt={oi}
+              class="quiz-option rounded-lg border px-4 py-2.5 text-left text-sm transition-colors hover:bg-accent"
+            >
+              {opt}
+            </button>
+          ))}
+        </div>
+        <p class="quiz-feedback mt-2 hidden text-sm font-medium"></p>
+      </div>
+    ))}
+  </div>
+  <div class="mt-6 flex flex-wrap items-center gap-3">
+    <button type="button" class="quiz-check rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">
+      Check answers
+    </button>
+    <button type="button" class="quiz-reset rounded-lg border px-5 py-2.5 text-sm font-semibold" hidden>
+      Try again
+    </button>
+    <p class="quiz-score text-sm font-semibold" hidden></p>
+  </div>
+</div>
+
+<script define:vars={{ questions, uid }}>
+  const root = document.getElementById(uid);
+  if (!root) return;
+  const qBlocks = Array.from(root.querySelectorAll('.quiz-question'));
+  const checkBtn = root.querySelector('.quiz-check');
+  const resetBtn = root.querySelector('.quiz-reset');
+  const scoreEl = root.querySelector('.quiz-score');
+  const selected = questions.map(() => null);
+
+  qBlocks.forEach((block, qi) => {
+    block.querySelectorAll('.quiz-option').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (root.dataset.checked === 'true') return;
+        selected[qi] = Number(btn.dataset.opt);
+        block.querySelectorAll('.quiz-option').forEach((b) =>
+          b.classList.remove('border-primary', 'bg-accent'),
+        );
+        btn.classList.add('border-primary', 'bg-accent');
+      });
+    });
+  });
+
+  checkBtn.addEventListener('click', () => {
+    let correct = 0;
+    questions.forEach((q, qi) => {
+      const block = qBlocks[qi];
+      if (!block) return;
+      const feedback = block.querySelector('.quiz-feedback');
+      const opts = Array.from(block.querySelectorAll('.quiz-option'));
+      const chosen = selected[qi];
+      const right = q.correctIndex ?? 0;
+      opts.forEach((btn, oi) => {
+        btn.disabled = true;
+        if (oi === right) btn.classList.add('border-green-500', 'bg-green-500/10', 'text-green-600');
+        else if (oi === chosen) btn.classList.add('border-red-500', 'bg-red-500/10', 'text-red-600');
+      });
+      if (chosen === right) {
+        correct += 1;
+        if (feedback) {
+          feedback.textContent = 'Correct!';
+          feedback.classList.add('text-green-600');
+        }
+      } else if (feedback) {
+        feedback.textContent = `Not quite. The correct answer is: ${q.options?.[right] ?? ''}`;
+        feedback.classList.add('text-red-600');
+      }
+      feedback.classList.remove('hidden');
+    });
+    root.dataset.checked = 'true';
+    if (scoreEl) {
+      scoreEl.textContent = `${correct} / ${questions.length} correct`;
+      scoreEl.classList.remove('hidden');
+    }
+    resetBtn.removeAttribute('hidden');
+    checkBtn.setAttribute('hidden', '');
+  });
+
+  resetBtn.addEventListener('click', () => {
+    selected.fill(null);
+    delete root.dataset.checked;
+    qBlocks.forEach((block) => {
+      block.querySelectorAll('.quiz-option').forEach((b) => {
+        b.disabled = false;
+        b.classList.remove(
+          'border-primary', 'bg-accent',
+          'border-green-500', 'bg-green-500/10', 'text-green-600',
+          'border-red-500', 'bg-red-500/10', 'text-red-600',
+        );
+      });
+      const fb = block.querySelector('.quiz-feedback');
+      if (fb) {
+        fb.classList.add('hidden');
+        fb.classList.remove('text-green-600', 'text-red-600');
+      }
+    });
+    scoreEl.classList.add('hidden');
+    resetBtn.setAttribute('hidden', '');
+    checkBtn.removeAttribute('hidden');
+  });
+</script>

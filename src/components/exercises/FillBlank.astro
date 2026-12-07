@@ -1,0 +1,117 @@
+---
+interface FillItem {
+  sentence?: string;
+  answer?: string;
+  hint?: string;
+}
+
+interface Props {
+  title?: string;
+  instructions?: string;
+  items?: FillItem[];
+}
+
+const { title, instructions, items = [] } = Astro.props;
+const uid = `fb-${Math.random().toString(36).slice(2, 9)}`;
+---
+
+<div id={uid} class="rounded-2xl border bg-card p-6 shadow-sm">
+  <h3 class="text-xl font-semibold">{title ?? 'Fill in the blank'}</h3>
+  {instructions && <p class="mt-1 text-sm text-muted-foreground">{instructions}</p>}
+  <div class="mt-5 space-y-5">
+    {items.map((item, i) => {
+      const parts = (item.sentence ?? '').split('___');
+      return (
+        <div class="fill-item rounded-xl border p-4" data-answer={item.answer ?? ''}>
+          <p class="text-sm leading-relaxed">
+            {parts[0]}
+            <input
+              type="text"
+              class="fill-input mx-1 inline-block w-44 rounded-md border bg-background px-2 py-1 text-sm outline-none focus:ring-2 focus:ring-ring/50"
+              placeholder="..."
+              autocomplete="off"
+            />
+            {parts.slice(1).join('')}
+          </p>
+          {item.hint && (
+            <button type="button" class="fill-hint mt-2 text-xs font-medium text-muted-foreground underline" data-hint={item.hint}>
+              Hint
+            </button>
+          )}
+          <p class="fill-feedback mt-1 hidden text-sm font-medium"></p>
+        </div>
+      );
+    })}
+  </div>
+  <div class="mt-6 flex flex-wrap items-center gap-3">
+    <button type="button" class="fill-check rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">
+      Check answers
+    </button>
+    <button type="button" class="fill-reset rounded-lg border px-5 py-2.5 text-sm font-semibold" hidden>
+      Try again
+    </button>
+    <p class="fill-score text-sm font-semibold" hidden></p>
+  </div>
+</div>
+
+<script define:vars={{ items, uid }}>
+  const root = document.getElementById(uid);
+  if (!root) return;
+  const itemEls = Array.from(root.querySelectorAll('.fill-item'));
+  const checkBtn = root.querySelector('.fill-check');
+  const resetBtn = root.querySelector('.fill-reset');
+  const scoreEl = root.querySelector('.fill-score');
+
+  itemEls.forEach((item) => {
+    const hintBtn = item.querySelector('.fill-hint');
+    if (hintBtn) {
+      hintBtn.addEventListener('click', () => {
+        const fb = item.querySelector('.fill-feedback');
+        if (fb) {
+          fb.textContent = `Hint: ${hintBtn.dataset.hint ?? ''}`;
+          fb.classList.remove('hidden', 'text-green-600', 'text-red-600');
+          fb.classList.add('text-muted-foreground');
+        }
+      });
+    }
+  });
+
+  checkBtn.addEventListener('click', () => {
+    let correct = 0;
+    itemEls.forEach((item) => {
+      const input = item.querySelector('.fill-input');
+      const fb = item.querySelector('.fill-feedback');
+      const answer = (item.dataset.answer ?? '').trim().toLowerCase();
+      const value = (input?.value ?? '').trim().toLowerCase();
+      const ok = value === answer;
+      if (ok) correct += 1;
+      input.classList.remove('border-green-500', 'border-red-500');
+      input.classList.add(ok ? 'border-green-500' : 'border-red-500');
+      input.setAttribute('disabled', '');
+      if (fb) {
+        fb.textContent = ok ? 'Correct!' : `The correct answer is: ${item.dataset.answer ?? ''}`;
+        fb.classList.remove('hidden', 'text-muted-foreground');
+        fb.classList.add(ok ? 'text-green-600' : 'text-red-600');
+      }
+    });
+    if (scoreEl) {
+      scoreEl.textContent = `${correct} / ${itemEls.length} correct`;
+      scoreEl.classList.remove('hidden');
+    }
+    resetBtn.removeAttribute('hidden');
+    checkBtn.setAttribute('hidden', '');
+  });
+
+  resetBtn.addEventListener('click', () => {
+    itemEls.forEach((item) => {
+      const input = item.querySelector('.fill-input');
+      input.removeAttribute('disabled');
+      input.classList.remove('border-green-500', 'border-red-500');
+      const fb = item.querySelector('.fill-feedback');
+      if (fb) fb.classList.add('hidden');
+    });
+    scoreEl.classList.add('hidden');
+    resetBtn.setAttribute('hidden', '');
+    checkBtn.removeAttribute('hidden');
+  });
+</script>

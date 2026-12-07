@@ -1,0 +1,15 @@
+{
+  "seo": {
+    "title": "English Lessons",
+    "description": "My English teaching app: lessons, vocabulary and interactive exercises.",
+    "siteOwner": "My English Classroom"
+  },
+  "nav": [
+    {
+      "title": "Lessons",
+      "link": "/"
+    }
+  ],
+  "contactLinks": [],
+  "footerStarfield": false
+}

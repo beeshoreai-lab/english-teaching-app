@@ -1,0 +1,76 @@
+---
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro';
+import { tinaField } from '@tinacms/astro/tina-field';
+import type { CmsLesson } from '../../lib/data';
+import { mdxComponents } from '../mdx/components';
+import Quiz from '../exercises/Quiz.astro';
+import Flashcards from '../exercises/Flashcards.astro';
+import FillBlank from '../exercises/FillBlank.astro';
+
+interface Props {
+  data?: CmsLesson | null;
+}
+
+type ExerciseLike = {
+  _template?: string;
+  __typename?: string;
+  title?: string;
+  instructions?: string;
+  questions?: { question?: string; options?: string[]; correctIndex?: number }[];
+  cards?: { front?: string; back?: string }[];
+  items?: { sentence?: string; answer?: string; hint?: string }[];
+};
+
+const { data } = Astro.props;
+const exercises = ((data?.exercises ?? []) as ExerciseLike[]).filter((e) => e !== null);
+
+const exerciseKind = (ex: ExerciseLike) => ex._template ?? ex.__typename ?? '';
+---
+
+{data && (
+  <div class="mx-auto max-w-3xl px-6 py-12">
+    <div class="mb-8">
+      {data.topic && (
+        <span
+          class="mb-3 inline-block rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground"
+          data-tina-field={tinaField(data, 'topic')}
+        >
+          {data.topic}
+        </span>
+      )}
+      <h1 class="text-4xl font-semibold tracking-tight lg:text-5xl" data-tina-field={tinaField(data, 'title')}>
+        {data.title}
+      </h1>
+      {data.description && (
+        <p class="mt-3 text-lg text-muted-foreground" data-tina-field={tinaField(data, 'description')}>
+          {data.description}
+        </p>
+      )}
+    </div>
+
+    {data.body && (
+      <div class="prose prose-lg max-w-none" data-tina-field={tinaField(data, 'body')}>
+        <TinaMarkdown content={data.body} components={mdxComponents} />
+      </div>
+    )}
+
+    {exercises.length > 0 && (
+      <section class="mt-12 space-y-8">
+        <h2 class="text-2xl font-semibold tracking-tight">Exercises</h2>
+        {exercises.map((ex) => {
+          const kind = exerciseKind(ex);
+          if (kind === 'quiz' || kind === 'LessonExercisesQuiz') {
+            return <Quiz title={ex.title} instructions={ex.instructions} questions={ex.questions} />;
+          }
+          if (kind === 'flashcards' || kind === 'LessonExercisesFlashcards') {
+            return <Flashcards title={ex.title} cards={ex.cards} />;
+          }
+          if (kind === 'fillblank' || kind === 'LessonExercisesFillblank') {
+            return <FillBlank title={ex.title} instructions={ex.instructions} items={ex.items} />;
+          }
+          return null;
+        })}
+      </section>
+    )}
+  </div>
+)}
